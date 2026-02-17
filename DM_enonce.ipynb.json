@@ -1,0 +1,395 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "# 1DECI 2026 DM : Temps d'arrêt optimal\n",
+    "\n",
+    "### Le problème du recrutement\n",
+    "\n",
+    "$\\newcommand\\indi[1]{{\\mathbf 1}_{\\displaystyle #1}}$\n",
+    "$\\newcommand\\inde[1]{{\\mathbf 1}_{\\displaystyle\\left\\{ #1 \\right\\}}}$\n",
+    "$\\newcommand{\\ind}{\\inde}$\n",
+    "$\\newcommand\\E{{\\mathbf E}}$\n",
+    "$\\newcommand\\Cov{{\\mathrm Cov}}$\n",
+    "$\\newcommand\\Var{{\\mathrm Var}}$\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "Un recruteur reçoit $N$ candidats à un poste et ceux-ci sont reçus les uns à la suite des autres. Le recruteur doit immédiatement après l'entretien dire s'il accepte le candidat ou non. Si oui, il arrête tout le processus et ne fait plus passer d'entretien. Sinon, il passe au prochain entretien.\n",
+    "\n",
+    "La seule information à sa disposition sur les candidats est leur classement courant : le recruteur peut classer le candidat par rapport aux candidats précédents (non retenus) mais pas par rapport aux candidats qui se présenteront ensuite.\n",
+    "\n",
+    "Malgré ces règles d'entretien, le recruteur souhaite maximiser ses chances d'accepter le meilleur candidat parmi les $N$ qui ont répondu à son offre. Ce DM a pour but de trouver la meilleure façon de faire."
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "### Modélisation du problème"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "On note: \n",
+    "$$ \\Omega_N = \\{ \\text{L'ensemble des permutations de } \\{ 1, \\dots , N \\} \\} $$\n",
+    "$$ \\mathbb{P} = \\text{La proba uniforme sur } \\Omega_N: \\mathbb{P}(\\omega) = \\frac{1}{|\\Omega_N|}, \\forall \\omega \\in \\Omega_N$$\n",
+    "$$ B_N = \\text{L'événement ``le n-ième candidat est le meilleur''} $$\n",
+    "On étudiera de plus les familles de variables aléatoires $(R_k)_{k \\in [[ 1,N ]]}$ et $(S_k)_{k \\in [[ 1,N ]]}$ tels que:\n",
+    "$$\\forall k \\in [[ 1, N ]], R_k : \\Omega_N \\ni \\omega \\mapsto R_k(\\omega) \\in [[ 1,k ]] $$ \n",
+    "avec $R_k(\\omega) =$ le rang du $k$-ième individu parmi les $k$ premiers, et $S_k = \\mathbb{1}_{R_k = 1}$ vaut $1$ si le $k$-ème candidat est le meilleur parmi les $k$ déjà auditionnés, $0$ sinon. "
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "Exemple :\n",
+    "\n",
+    "$\\omega = (3,5,2,1,6,4)$ donne $(R_1,R_2,R_3,R_4,R_5,R_6) = (1,2,1,1,5,4)$\n",
+    "\n",
+    "i.e. à l'étape 1, le candidat 1 est notre n°1 courant,\n",
+    "\n",
+    "à l'étape 2, le candidat 2 est notre n°2 courant (5<3), \n",
+    "\n",
+    "à l'étape 3, le candidat 3 est notre n°1 courant (5<3<2), etc"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "#### 1ère partie théorique: Formalisation du problème"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "1. Expliquer brièvement pourquoi $B_N = \\{ R_n = 1, R_{n+1} > 1, \\dots, R_{N} > 1 \\}$"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "2. Que vaut $|\\Omega_N|$ ? Montrer qu'à chaque permutation $\\omega = (\\omega_1, \\dots, \\omega_N)$ on peut associer un unique N-uplet $R = (R_1, \\dots , R_N)$ tel que $R_i \\in [[ 1,i ]]$. En déduire $\\mathbb{P}(R_1 = \\alpha_1, \\dots, R_N = \\alpha_N)$ pour $\\alpha$ tel que $\\alpha_i \\in [[ 1,i ]]$."
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "3. Montrer que $R_k \\sim \\mathcal{U}({1, \\dots, k}), \\forall k \\in [[ 1, N ]]$ et que la famille $(R_k)_{k \\in [[ 1, N ]]}$ est une famille de variables indépendantes. "
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "On s'intéresse désormais à la variable aléatoire $(S_k)_{k \\in [[ 1, N ]] }$ et à un temps d'arrêt quelconque $\\tau$ par rapport au processus $R$."
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "4. Que vaut $\\mathbb P(S_k=1)$ ? Montrer que $\\mathbb{P}(B_\\tau) = \\mathbb{E}[ \\frac{\\tau}{N}S_{\\tau}]$.\n",
+    "\n",
+    "\n",
+    "*Indice: On pourra utiliser la décomposition (formule des probabilités totales): $\\mathbb{P}(B_\\tau) = \\sum\\limits_{k = 1}^N \\mathbb{P}(\\tau = n, B_n)$*"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "5. Quelle est la matrice de transition de la chaîne de Markov à temps inhomogène $(S_i)_{i \\in [[ 1, N ]]}$ ?"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "6. Dans le but d'utiliser le théorème de temps optimal du cours, donner la forme de $u_n(0), u_n(1)$ en fonction de $n$, $N$ et $u_{n+1}(0), u_{n+1}(1)$ puis donner la forme du temps d'arrêt obtenu."
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "#### 2 ème partie théorique: Interprétation du temps d'arrêt optimal"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "7. Montrer par l'absurde qu'il existe $\\alpha \\in [[ 1, N-1 ]]$ tel que $u_{\\alpha}(1) = u_{\\alpha}(0)$. \n",
+    "*On pourra supposer le contraire et calculer explicitement dans ce cas la valeur de $u_n(0)$ et trouver la contradiction.*"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "8. Montrer, pour $n \\in [[ 1,N ]]$, que si $u_n(1) = u_n(0) = \\beta \\geq \\frac{n}{N}$, alors $\\forall p \\in [[ 1,n- 1 ]], u_p(1) = u_p(0) = \\beta > \\frac{p}{N}$"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "On appelle $\\alpha^\\star$ le plus grand $\\alpha$ qui vérifie la propriété donnée en question 7. "
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "9. A l'aide des deux dernières questions, que déduit on sur la stratégie optimale ? Que se passe-t-il pour les $\\alpha^\\star$ premiers candidats ?\n",
+    "Décrire en une phrase (littérale) la stratégie optimale."
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "10. Avec cette stratégie optimale, que vaut $\\alpha^\\star_N$ (la valeur de $\\alpha^*$ quand on a N candidats) ? Estimer $\\lim\\limits_{N \\to \\infty} \\frac{\\alpha^\\star_N}{N}$ à l'aide d'une constante universelle."
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "#### Partie numérique"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "Nous allons vérifier numériquement les résultats que nous avons obtenus par la théorie."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import numpy as np\n",
+    "import random\n",
+    "import matplotlib.pyplot as plt"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "1. Compléter ce programme python afin de trouver les fonctions $(u_n)_{n \\in [[ 0, N ]]}$ dont il est question plus haut. $N$ étant le nombre de candidat au total possible. Puis tracer sur un même graphique les courbes de $u_n(0), u_n(1)$ et $f(n,1) = \\frac{n}{N}$ pour $N = 30$."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "def compute_u(N):\n",
+    "\n",
+    "    u = np.zeros([N+1,2])\n",
+    "        # calculez pour tout n et x, u[n,x], qui doit etre égal à u_n(x)\n",
+    "        \n",
+    "        ######  A vous de jouer  .....\n",
+    "    return u\n",
+    "\n",
+    "def plot_u(N):\n",
+    "        # tracez les courbes demandées\n",
+    "        \n",
+    "        ######  A vous de jouer  .....\n",
+    "\n",
+    "    return 0\n",
+    "\n",
+    "plot_u(30)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "2. Tracer la courbe de la probabilité trouvée dans la partie théorique question 10 en fonction de $N$ et vérifier numériquement qu'elle converge vers $e^{-1}$."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "def plot_proba():\n",
+    "    valeursN=[10,15,20,25,30,40,50,60,70,80,100,150,200,250,500,1000] # abscisses du graphe à tracer\n",
+    "        # tracez la courbe demandée\n",
+    "        \n",
+    "        ######  A vous de jouer  .....\n",
+    "    return 0\n",
+    "\n",
+    "plot_proba()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "3. Ecrire une fonction qui calcule la suite des rangs d'insertion ($R$ dans la partie thèorique) d'une permutation et une fonction qui calcule la permutation définie par ses rangs d'insertion successifs."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "def Omega2R(omega):\n",
+    "    R=np.zeros(np.size(omega),dtype=int) # crée u tableau d'entier\n",
+    "        # écrire la fonction qui envoie omega sur R\n",
+    "        \n",
+    "        ######  A vous de jouer  .....\n",
+    "    return R\n",
+    "\n",
+    "def R2Omega(R):\n",
+    "    omega=np.zeros(np.size(R),dtype=int)# crée u tableau d'entiers\n",
+    "        # écrire la fonction qui envoie R sur omega\n",
+    "        \n",
+    "        ######  A vous de jouer  .....\n",
+    "    return omega\n",
+    "\n",
+    "def test_permutation():\n",
+    "    # test sur une permutation\n",
+    "    N=10\n",
+    "    omega=np.random.permutation(N)+1# tirage d'une permutation aléatoire.\n",
+    "    R=Omega2R(omega)\n",
+    "    print(\"rangs d'insertion: \",R)\n",
+    "    \n",
+    "    # Retrouve-t-on omega ?\n",
+    "    omega2=R2Omega(R)\n",
+    "    print(omega,end='')\n",
+    "    print(' ?=? ',end='')\n",
+    "    print(omega2)\n",
+    "\n",
+    "test_permutation()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "4. Vérifier par simulation que la probabilité d'obtenir le meilleur\n",
+    "  candidat, lorsque l'on utilise la stratégie optimale, est de l'ordre\n",
+    "  de $1/e\\approx 37\\%$. Ce qui n'est pas génial, mais c'est le mieux\n",
+    "  que l'on puisse faire (sans connaitre l'avenir!)."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "def temps_min(N):\n",
+    "    \n",
+    "    epsilon=1e-3\n",
+    "        # Calculez le premier temps où |$u(n,1)=f(n,1)=n/N$| à |$\\epsilon$| près.\n",
+    "        \n",
+    "        ######  A vous de jouer  .....\n",
+    "    return n\n",
+    "\n",
+    "def temps_optimal(omega,N):\n",
+    "        # Calculez le temps d'arrêt optimum\n",
+    "        # pour la permutation |$\\omega$| \n",
+    "        \n",
+    "        ######  A vous de jouer  .....\n",
+    "    \n",
+    "    return n\n"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "def test_temps_optimal():\n",
+    "    # Verification que la probabilité d'obtenir\n",
+    "    # le meilleur est de l'ordre de 1/e\n",
+    "    N=100\n",
+    "    Taille=1000\n",
+    "  \n",
+    "    ss=0\n",
+    "    for i in range(Taille):\n",
+    "        omega=np.random.permutation(N)+1 # on rajoute 1 pour avoir la notation classique d'une permutation\n",
+    "        tirages=temps_optimal(omega,N)    \n",
+    "        #  Le tirages(i) est-il le meilleur ?\n",
+    "        if (omega[int(tirages-1)]==1): \n",
+    "            ss=ss+1\n",
+    "    proba=ss/Taille\n",
+    "    \n",
+    "    e=np.exp(1)\n",
+    "    p=1/e\n",
+    "    print(\"probabilité d'obtenir le meilleur: \",proba,\"~ 1/e = \",p)\n",
+    "    print('erreur :',abs(proba-p),'erreur Monte-Carlo maximum probable :', 1.96*np.sqrt(p*(1-p)/Taille))\n",
+    "                \n",
+    "test_temps_optimal()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "__Bonus.__ Pourquoi le problème posé avec la\n",
+    "    chaîne de Markov $(R_n,0\\leq k\\leq N)$ en lieu et place de\n",
+    "    $(S_n,0\\leq k\\leq N)$ donnerait il le même résultat ?\n",
+    " "
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "__Bonus 2.__ Pourquoi le fait de donner une note\n",
+    "   suivant une loi uniforme entre l'intervalle réel $[0,20]$ change le\n",
+    "   résultat et augmente la probabilité d'obtenir le meilleur candidat\n",
+    "   (bien que la loi induite sur les permutations reste la loi\n",
+    "   uniforme) ?"
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "base",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.12.7"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 4
+}
